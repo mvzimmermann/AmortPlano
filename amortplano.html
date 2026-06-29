@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AmortPlano — Sistemas de Amortização</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --ink:#1e293b; --blue:#2563eb; --blue-d:#1e40af; --blue-l:#dbeafe; --blue-xl:#eff6ff;
+  --green:#16a34a; --green-l:#dcfce7; --amber:#d97706; --amber-l:#fef3c7;
+  --purple:#7c3aed; --purple-l:#ede9fe;
+  --muted:#64748b; --line:#e2e8f0; --bg:#f0f4f8; --card:#fff;
+  --price:#2563eb; --sac:#16a34a; --sam:#d97706; --comp:#7c3aed;
+  --mono:'JetBrains Mono','Fira Code','Courier New',monospace;
+}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(145deg,#0f172a 0%,#1e3a8a 55%,#1d4ed8 100%);color:#fff;padding:2.25rem 1rem 2rem;text-align:center;position:relative;overflow:hidden}
+.hdr::before{content:'P · i · n';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-family:var(--mono);font-size:9rem;font-weight:900;opacity:.05;white-space:nowrap;pointer-events:none;letter-spacing:-2px}
+.hdr-i{position:relative}
+.hdr h1{font-size:2.6rem;font-weight:900;letter-spacing:-2px;font-family:var(--mono)}
+.hdr h1 em{color:#60a5fa;font-style:normal}
+.hdr-sub{opacity:.82;margin-top:.35rem;font-size:.95rem}
+.hdr-pill{display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.2);border-radius:20px;padding:.28rem 1rem;font-size:.72rem;margin-top:.7rem;letter-spacing:.3px}
+
+/* ── LAYOUT ── */
+.wrap{max-width:920px;margin:0 auto;padding:1.5rem 1rem}
+
+/* ── CARDS ── */
+.card{background:var(--card);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.07),0 1px 2px rgba(0,0,0,.04);margin-bottom:1rem;overflow:hidden}
+.card-hd{background:#f8fafc;border-bottom:1px solid var(--line);padding:.9rem 1.3rem;display:flex;align-items:center;gap:.65rem;flex-wrap:wrap}
+.card-hd h2{font-size:.95rem;font-weight:700;color:#334155}
+.step{width:26px;height:26px;background:var(--blue);color:#fff;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:800;flex-shrink:0;font-family:var(--mono)}
+.card-bd{padding:1.3rem}
+.lbl{font-size:.71rem;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:.5rem}
+.hint{font-size:.8rem;color:var(--muted);margin-bottom:.75rem}
+
+/* ── ALERTS ── */
+.alert{border-radius:8px;padding:.8rem 1rem;font-size:.82rem;margin-bottom:1rem;border-left:4px solid}
+.a-i{background:#eff6ff;border-color:var(--blue);color:#1e40af}
+.a-ok{background:#f0fdf4;border-color:var(--green);color:#15803d}
+.a-w{background:#fffbeb;border-color:var(--amber);color:#92400e}
+
+/* ── INPUTS ── */
+.inp-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:.875rem}
+@media(max-width:560px){.inp-grid{grid-template-columns:1fr}}
+.f-lbl{display:block;font-size:.78rem;font-weight:600;color:#334155;margin-bottom:.3rem}
+.f-row{display:flex;gap:0}
+.f-prefix{background:#f1f5f9;border:1px solid var(--line);border-right:none;border-radius:6px 0 0 6px;padding:.5rem .75rem;font-size:.875rem;color:var(--muted);display:flex;align-items:center;white-space:nowrap;font-family:var(--mono)}
+.f-in{flex:1;padding:.5rem .7rem;border:1px solid var(--line);border-radius:6px;font-size:.875rem;color:var(--ink);font-family:var(--mono)}
+.f-in-pfx{border-radius:0 6px 6px 0}
+.f-in-sfx{border-radius:6px 0 0 6px;border-right:none}
+.f-suffix{background:#f1f5f9;border:1px solid var(--line);border-left:none;border-radius:0 6px 6px 0;padding:.5rem .65rem;font-size:.82rem;color:var(--muted);display:flex;align-items:center}
+.f-in:focus,.f-in:focus~.f-suffix{outline:none;border-color:var(--blue)}
+.f-in:focus{box-shadow:0 0 0 2px rgba(37,99,235,.12)}
+.per-sel{border:1px solid var(--line);border-left:none;border-radius:0 6px 6px 0;padding:.5rem .6rem;font-size:.82rem;color:var(--ink);background:#fff;cursor:pointer}
+.per-sel:focus{outline:none;border-color:var(--blue)}
+
+/* ── EXEMPLOS ── */
+.ex-row{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.75rem}
+.ex-btn{border:1px solid var(--line);background:#fff;color:var(--muted);padding:.35rem .8rem;border-radius:20px;font-size:.73rem;cursor:pointer;transition:.15s;font-weight:500}
+.ex-btn:hover{border-color:var(--blue);color:var(--blue);background:var(--blue-xl)}
+
+/* ── METHOD CARDS ── */
+.met-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.65rem}
+@media(max-width:580px){.met-grid{grid-template-columns:repeat(2,1fr)}}
+.met-card input[type=radio]{display:none}
+.met-box{border:2px solid var(--line);border-radius:10px;padding:.85rem .7rem;cursor:pointer;transition:.15s;height:100%;display:block;text-align:center}
+.met-box .ico{font-size:1.5rem;display:block;margin-bottom:.3rem}
+.met-box b{display:block;font-size:.88rem;font-weight:700;color:#334155;margin-bottom:.2rem}
+.met-box small{font-size:.69rem;color:var(--muted);line-height:1.35}
+/* method-specific selected states */
+.met-card.price input:checked+.met-box{border-color:var(--price);background:var(--blue-xl)}
+.met-card.price input:checked+.met-box b{color:var(--price)}
+.met-card.sac   input:checked+.met-box{border-color:var(--sac);background:var(--green-l)}
+.met-card.sac   input:checked+.met-box b{color:var(--sac)}
+.met-card.sam   input:checked+.met-box{border-color:var(--sam);background:var(--amber-l)}
+.met-card.sam   input:checked+.met-box b{color:var(--sam)}
+.met-card.comp  input:checked+.met-box{border-color:var(--comp);background:var(--purple-l)}
+.met-card.comp  input:checked+.met-box b{color:var(--comp)}
+
+/* ── BOTÃO ── */
+.btn-calc{display:block;width:100%;padding:1.1rem;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-size:1.05rem;font-weight:800;border:none;border-radius:10px;cursor:pointer;margin-bottom:1rem;letter-spacing:.4px;transition:.15s;font-family:var(--mono)}
+.btn-calc:hover{background:linear-gradient(135deg,#1e40af,#1d4ed8);transform:translateY(-1px);box-shadow:0 4px 14px rgba(37,99,235,.3)}
+.btn-calc:active{transform:translateY(0)}
+
+/* ── STATS ── */
+.stg{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.7rem;margin-bottom:1.1rem}
+.sbox{border-radius:9px;padding:.9rem;text-align:center;border:1px solid}
+.snum{font-size:1.35rem;font-weight:900;line-height:1.1;font-family:var(--mono)}
+.slbl{font-size:.67rem;margin-top:.2rem;color:var(--muted)}
+
+/* ── COMP SUMMARY TABLE ── */
+.cmp-t{width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:1.1rem}
+.cmp-t th{padding:.6rem .875rem;font-weight:700;font-size:.77rem;text-align:left;border-bottom:2px solid var(--line)}
+.cmp-t td{padding:.55rem .875rem;border-top:1px solid var(--line);font-family:var(--mono);font-size:.82rem}
+.cmp-t tr.best td{font-weight:700}
+.badge-p{background:var(--blue-xl);color:var(--price);padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:700;font-family:inherit}
+.badge-s{background:var(--green-l);color:var(--sac);padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:700;font-family:inherit}
+.badge-m{background:var(--amber-l);color:var(--sam);padding:.15rem .5rem;border-radius:4px;font-size:.7rem;font-weight:700;font-family:inherit}
+
+/* ── AMORT TABLE ── */
+.tbl-scroll{overflow-x:auto;margin-bottom:.5rem}
+table.amort{width:100%;border-collapse:collapse;font-size:.82rem}
+table.amort th{background:#f1f5f9;text-align:right;padding:.5rem .65rem;font-weight:700;color:#334155;font-size:.75rem;white-space:nowrap}
+table.amort th:first-child{text-align:center}
+table.amort td{padding:.45rem .65rem;border-top:1px solid var(--line);text-align:right;font-family:var(--mono);font-size:.8rem}
+table.amort td:first-child{text-align:center;color:var(--muted);font-size:.75rem}
+table.amort tr.sep td{text-align:center;color:var(--muted);font-style:italic;font-size:.73rem;font-family:inherit}
+table.amort tr.total-row td{font-weight:700;background:#f8fafc;border-top:2px solid var(--line)}
+table.amort tr.total-row td:first-child{color:var(--ink)}
+
+/* ── CHARTS ── */
+.ch-grid{display:grid;grid-template-columns:1fr 1fr;gap:.875rem;margin-bottom:.875rem}
+@media(max-width:600px){.ch-grid{grid-template-columns:1fr}}
+.ch-box{position:relative;height:220px}
+.ch-box-wide{position:relative;height:220px;margin-bottom:.875rem}
+
+/* ── TABS ── */
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-bottom:.875rem;gap:.1rem;flex-wrap:wrap}
+.tab{padding:.55rem 1rem;font-size:.83rem;font-weight:600;color:var(--muted);background:none;border:none;border-bottom:2px solid transparent;cursor:pointer;transition:.15s;font-family:var(--mono)}
+.tab.on-p{color:var(--price);border-bottom-color:var(--price)}
+.tab.on-s{color:var(--sac);  border-bottom-color:var(--sac)}
+.tab.on-m{color:var(--sam);  border-bottom-color:var(--sam)}
+
+/* ── INTERP ── */
+.interp{border-radius:9px;padding:1rem 1.1rem;font-size:.875rem;margin-top:.875rem;line-height:1.65;border-left:4px solid}
+.interp h4{margin-bottom:.45rem;font-size:.9rem;font-weight:700}
+.interp ul{margin:.4rem 0 .5rem 1.25rem}
+.interp li+li{margin-top:.2rem}
+
+footer{text-align:center;padding:1.5rem;color:var(--muted);font-size:.7rem;font-family:var(--mono)}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-i">
+    <h1>⚑ Amort<em>Plano</em></h1>
+    <div class="hdr-sub">Simulador de Sistemas de Amortização</div>
+    <div class="hdr-pill">Price · SAC · SAM · Matemática Financeira · PRO3302 · UFRN 2026.1</div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <div class="alert a-i">
+    <strong>Como usar:</strong> Informe o valor do empréstimo, a taxa de juros e o número de parcelas.
+    Escolha um dos três sistemas de amortização — ou compare os três — e clique em <em>Calcular</em>.
+  </div>
+
+  <!-- PASSO 1 — DADOS -->
+  <div class="card">
+    <div class="card-hd"><span class="step">1</span><h2>Dados do empréstimo / financiamento</h2></div>
+    <div class="card-bd">
+      <div class="inp-grid">
+        <div>
+          <label class="f-lbl">Valor (P)</label>
+          <div class="f-row">
+            <span class="f-prefix">R$</span>
+            <input class="f-in f-in-pfx" type="number" id="inP" value="100000" min="1" step="100">
+          </div>
+        </div>
+        <div>
+          <label class="f-lbl">Taxa de juros (i)</label>
+          <div class="f-row">
+            <input class="f-in f-in-sfx" type="number" id="inI" value="1" min="0.001" step="0.1">
+            <select class="per-sel" id="perSel">
+              <option value="1">% a.m.</option>
+              <option value="3">% a.t.</option>
+              <option value="6">% a.s.</option>
+              <option value="12">% a.a.</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <label class="f-lbl">Nº de parcelas (n)</label>
+          <div class="f-row">
+            <input class="f-in" type="number" id="inN" value="24" min="1" max="600" step="1">
+          </div>
+        </div>
+      </div>
+      <div class="ex-row">
+        <span style="font-size:.73rem;color:var(--muted);padding:.35rem 0">Exemplos do slide:</span>
+        <button class="ex-btn" onclick="loadEx(8530.20,3,10,'price')">Price — R$8.530,20 · 3% · 10×</button>
+        <button class="ex-btn" onclick="loadEx(100000,3,10,'sac')">SAC — R$100.000 · 3% · 10×</button>
+        <button class="ex-btn" onclick="loadEx(12000,2,12,'comp')">Comparar — R$12.000 · 2% · 12×</button>
+        <button class="ex-btn" onclick="loadEx(350000,0.8333,120,'comp')">Imóvel — R$350.000 · 0,83% · 120×</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PASSO 2 — MÉTODO -->
+  <div class="card">
+    <div class="card-hd"><span class="step">2</span><h2>Sistema de amortização</h2></div>
+    <div class="card-bd">
+      <div class="met-grid">
+        <label class="met-card price">
+          <input type="radio" name="met" value="price">
+          <div class="met-box">
+            <span class="ico">📊</span>
+            <b>Price</b>
+            <small>Prestações iguais. Amortização crescente, juros decrescentes.</small>
+          </div>
+        </label>
+        <label class="met-card sac">
+          <input type="radio" name="met" value="sac">
+          <div class="met-box">
+            <span class="ico">📉</span>
+            <b>SAC</b>
+            <small>Amortização constante. Prestações decrescentes em PA.</small>
+          </div>
+        </label>
+        <label class="met-card sam">
+          <input type="radio" name="met" value="sam">
+          <div class="met-box">
+            <span class="ico">⚖️</span>
+            <b>SAM</b>
+            <small>Média aritmética de Price e SAC. Prestações levemente decrescentes.</small>
+          </div>
+        </label>
+        <label class="met-card comp">
+          <input type="radio" name="met" value="comp" checked>
+          <div class="met-box">
+            <span class="ico">🔍</span>
+            <b>Comparar os 3</b>
+            <small>Exibe Price, SAC e SAM lado a lado com gráficos comparativos.</small>
+          </div>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn-calc" onclick="calcular()">▶  CALCULAR PLANO DE AMORTIZAÇÃO</button>
+
+  <!-- RESULTADOS -->
+  <div id="res" style="display:none"></div>
+
+</div>
+
+<footer>AmortPlano v1.0 · Trabalho de Matemática Financeira · PRO3302 · DEP/UFRN 2026.1</footer>
+
+<script>
+"use strict";
+
+// ══════════════════════════════════════════════════════════════
+//  FORMATAÇÃO MONETÁRIA (padrão pt-BR)
+// ══════════════════════════════════════════════════════════════
+function fmt(v) {
+  const abs = Math.abs(v < 0 ? -v : v);
+  const s = abs.toFixed(2);
+  const [i, d] = s.split('.');
+  const iF = i.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (v < -0.004 ? '-' : '') + iF + ',' + d;
+}
+const R  = v => 'R$\u00a0' + fmt(v);
+const pc = v => fmt(v) + '%';
+
+
+// ══════════════════════════════════════════════════════════════
+//  SISTEMA PRICE
+//  Prestações iguais: U = P · [(1+i)^n · i] / [(1+i)^n − 1]
+//  J_t = P_{t-1} · i  |  A_t = U − J_t  |  P_t = P_{t-1} − A_t
+// ══════════════════════════════════════════════════════════════
+function calcPrice(P0, i, n) {
+  const fator = Math.pow(1 + i, n);
+  const U = P0 * fator * i / (fator - 1);
+  const rows = [{t:0, P:P0, A:null, J:null, U:null}];
+  let saldo = P0;
+  for (let t = 1; t <= n; t++) {
+    const J = saldo * i;
+    const A = U - J;
+    saldo = t === n ? 0 : Math.max(0, saldo - A);
+    rows.push({t, P:saldo, A, J, U});
+  }
+  return rows;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  SISTEMA SAC (Amortização Constante)
+//  A = P/n (constante)  |  J_t = P_{t-1} · i  |  U_t = A + J_t
+//  Prestações em PA decrescente com razão = A · i
+// ══════════════════════════════════════════════════════════════
+function calcSAC(P0, i, n) {
+  const A = P0 / n;
+  const rows = [{t:0, P:P0, A:null, J:null, U:null}];
+  let saldo = P0;
+  for (let t = 1; t <= n; t++) {
+    const J = saldo * i;
+    const U = A + J;
+    saldo = t === n ? 0 : Math.max(0, saldo - A);
+    rows.push({t, P:saldo, A, J, U});
+  }
+  return rows;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  SISTEMA SAM (Amortização Mista)
+//  Cada componente = média aritmética de Price e SAC:
+//    A_SAM_t = (A_Price_t + A_SAC_t) / 2
+//    J_SAM_t = (J_Price_t + J_SAC_t) / 2
+//    U_SAM_t = (U_Price_t + U_SAC_t) / 2
+//  O saldo devedor é recalculado a partir das amortizações do SAM.
+// ══════════════════════════════════════════════════════════════
+function calcSAM(pr, sr) {
+  const n = pr.length - 1;
+  const rows = [{t:0, P:pr[0].P, A:null, J:null, U:null}];
+  let saldo = pr[0].P;
+  for (let t = 1; t <= n; t++) {
+    const A = (pr[t].A + sr[t].A) / 2;
+    const J = (pr[t].J + sr[t].J) / 2;
+    const U = (pr[t].U + sr[t].U) / 2;
+    saldo = t === n ? 0 : Math.max(0, saldo - A);
+    rows.push({t, P:saldo, A, J, U});
+  }
+  return rows;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  TOTAIS
+// ══════════════════════════════════════════════════════════════
+function totais(rows) {
+  const data = rows.slice(1);
+  return {
+    totalA: data.reduce((s,r)=>s+r.A, 0),
+    totalJ: data.reduce((s,r)=>s+r.J, 0),
+    totalU: data.reduce((s,r)=>s+r.U, 0),
+    u1: data[0].U,
+    uN: data[data.length-1].U,
+  };
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  RENDERIZAR TABELA DE AMORTIZAÇÃO
+// ══════════════════════════════════════════════════════════════
+function renderTabela(rows, cor) {
+  const MAX_H = 12, MAX_T = 3, n = rows.length - 1;
+  const exibir = n > MAX_H + MAX_T + 1
+    ? [...rows.slice(0, MAX_H + 1), {sep:true}, ...rows.slice(n - MAX_T + 1)]
+    : rows;
+
+  const t = totais(rows);
+  let h = `<div class="tbl-scroll"><table class="amort">
+    <thead><tr>
+      <th style="text-align:center">t</th>
+      <th>Saldo Devedor (P<sub>t</sub>)</th>
+      <th>Amortização (A<sub>t</sub>)</th>
+      <th>Juros (J<sub>t</sub>)</th>
+      <th>Prestação (U<sub>t</sub>)</th>
+    </tr></thead><tbody>`;
+
+  exibir.forEach(r => {
+    if (r.sep) {
+      h += `<tr class="sep"><td colspan="5">… períodos intermediários omitidos …</td></tr>`;
+      return;
+    }
+    const isT0 = r.t === 0;
+    h += `<tr>
+      <td>${r.t}</td>
+      <td style="color:${isT0?cor:'inherit'};font-weight:${isT0?700:'400'}">${R(r.P)}</td>
+      <td>${isT0 ? '—' : R(r.A)}</td>
+      <td>${isT0 ? '—' : R(r.J)}</td>
+      <td>${isT0 ? '—' : R(r.U)}</td>
+    </tr>`;
+  });
+
+  h += `</tbody><tfoot>
+    <tr class="total-row">
+      <td>Total</td><td>—</td>
+      <td>${R(t.totalA)}</td>
+      <td>${R(t.totalJ)}</td>
+      <td>${R(t.totalU)}</td>
+    </tr>
+  </tfoot></table></div>`;
+  return h;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  ESTADO DOS GRÁFICOS
+// ══════════════════════════════════════════════════════════════
+let charts = [];
+function destroyCharts() { charts.forEach(c => c?.destroy()); charts = []; }
+
+
+// ══════════════════════════════════════════════════════════════
+//  CALCULAR — PONTO DE ENTRADA
+// ══════════════════════════════════════════════════════════════
+function calcular() {
+  const P0  = parseFloat(document.getElementById('inP').value);
+  const iRaw = parseFloat(document.getElementById('inI').value);
+  const n    = parseInt(document.getElementById('inN').value);
+  const per  = parseInt(document.getElementById('perSel').value);
+  const met  = document.querySelector('input[name="met"]:checked').value;
+
+  if (!P0 || !iRaw || !n || P0 <= 0 || iRaw <= 0 || n <= 0) {
+    alert('Preencha corretamente o valor (P > 0), a taxa (i > 0) e o número de parcelas (n > 0).');
+    return;
+  }
+
+  // Converte a taxa para o período da parcela
+  // Se a taxa é anual (per=12) e a parcela é mensal, usa taxa equivalente mensal
+  const i = iRaw / 100 / per * 1;  // taxa por período de parcela (mensal por padrão)
+  // Obs: o denominador 'per' já representa "por quantos períodos de parcela vai 1 período da taxa"
+  // Ex: taxa 12% a.a. (per=12), i = 12/100/12 = 1% a.m. ✓
+
+  const pr = calcPrice(P0, i, n);
+  const sr = calcSAC(P0, i, n);
+  const mr = calcSAM(pr, sr);
+
+  destroyCharts();
+  const div = document.getElementById('res');
+  div.style.display = 'block';
+
+  if (met === 'comp') {
+    div.innerHTML = buildComp(pr, sr, mr, P0, i, n);
+    renderChartComp(pr, sr, mr);
+  } else {
+    const rows = met === 'price' ? pr : met === 'sac' ? sr : mr;
+    div.innerHTML = buildSingle(rows, met, P0, i, n);
+    renderChartSingle(rows, met);
+  }
+
+  setTimeout(() => div.scrollIntoView({behavior:'smooth', block:'start'}), 80);
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  MODO ÚNICO
+// ══════════════════════════════════════════════════════════════
+function buildSingle(rows, met, P0, i, n) {
+  const t = totais(rows);
+  const COR  = met==='price' ? 'var(--price)' : met==='sac' ? 'var(--sac)' : 'var(--sam)';
+  const BG   = met==='price' ? 'var(--blue-xl)' : met==='sac' ? 'var(--green-l)' : 'var(--amber-l)';
+  const NM   = met==='price' ? 'Sistema Price' : met==='sac' ? 'SAC' : 'SAM';
+  const BORD = `1px solid ${met==='price'?'#93c5fd':met==='sac'?'#86efac':'#fcd34d'}`;
+
+  const statsBg = `background:${BG};border:${BORD}`;
+
+  let statsHtml = `<div class="stg">`;
+  if (met === 'price') {
+    statsHtml += sbox(R(rows[1].U), 'Prestação (U fixo)', statsBg, COR);
+  } else {
+    statsHtml += sbox(R(t.u1), '1ª Prestação', statsBg, COR);
+    statsHtml += sbox(R(t.uN), `${n}ª Prestação`, statsBg, COR);
+  }
+  statsHtml += sbox(R(t.totalJ), 'Total de Juros', statsBg, COR);
+  statsHtml += sbox(R(t.totalU), 'Total Pago', statsBg, COR);
+  statsHtml += sbox(pc(t.totalJ / P0 * 100), 'Custo financeiro (%P)', statsBg, COR);
+  statsHtml += `</div>`;
+
+  const tabela = renderTabela(rows, COR);
+
+  const interp = buildInterpSingle(met, t, P0, i, n);
+
+  return `
+    <div class="card">
+      <div class="card-hd" style="border-bottom:2px solid ${COR}">
+        <h2 style="color:${COR}">${NM} — Plano de Amortização</h2>
+      </div>
+      <div class="card-bd">
+        ${statsHtml}
+        ${tabela}
+        <div class="ch-grid" style="margin-top:.875rem">
+          <div class="ch-box"><canvas id="chSaldo"></canvas></div>
+          <div class="ch-box"><canvas id="chComp"></canvas></div>
+        </div>
+        ${interp}
+      </div>
+    </div>`;
+}
+
+function sbox(val, lbl, style, cor) {
+  return `<div class="sbox" style="${style}">
+    <div class="snum" style="color:${cor}">${val}</div>
+    <div class="slbl">${lbl}</div>
+  </div>`;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  MODO COMPARAÇÃO
+// ══════════════════════════════════════════════════════════════
+function buildComp(pr, sr, mr, P0, i, n) {
+  const tp = totais(pr), ts = totais(sr), tm = totais(mr);
+
+  // Menor total de juros → SAC (quase sempre)
+  const menorJ = Math.min(tp.totalJ, ts.totalJ, tm.totalJ);
+
+  const row = (nm, badge, t, cls='') => `<tr class="${cls}">
+    <td>${badge}</td>
+    <td>${R(t.u1)}</td>
+    <td>${R(t.uN)}</td>
+    <td>${R(t.totalJ)}${Math.abs(t.totalJ-menorJ)<0.01?' ✅':''}</td>
+    <td>${R(t.totalU)}</td>
+  </tr>`;
+
+  const tabelaComp = `
+    <div class="tbl-scroll">
+    <table class="cmp-t">
+      <thead><tr>
+        <th>Sistema</th><th>1ª Prestação</th><th>Última Prestação</th>
+        <th>Total de Juros</th><th>Total Pago</th>
+      </tr></thead>
+      <tbody>
+        ${row('Price', '<span class="badge-p">Price</span>', tp)}
+        ${row('SAC',   '<span class="badge-s">SAC</span>',   ts)}
+        ${row('SAM',   '<span class="badge-m">SAM</span>',   tm)}
+      </tbody>
+    </table></div>`;
+
+  // Tabelas individuais em abas
+  const tabelasAba = `
+    <div class="tabs" id="tabsComp">
+      <button class="tab on-p" onclick="abaComp('price')">📊 Price</button>
+      <button class="tab"      onclick="abaComp('sac')">📉 SAC</button>
+      <button class="tab"      onclick="abaComp('sam')">⚖️ SAM</button>
+    </div>
+    <div id="tblAba">${renderTabela(pr, 'var(--price)')}</div>`;
+
+  // Guardamos as rows para troca de aba
+  window._compRows = {price:pr, sac:sr, sam:mr};
+
+  return `
+    <div class="card">
+      <div class="card-hd" style="border-bottom:2px solid var(--comp)">
+        <h2 style="color:var(--comp)">Comparação — Price · SAC · SAM</h2>
+      </div>
+      <div class="card-bd">
+        ${tabelaComp}
+        <div class="ch-grid">
+          <div class="ch-box"><canvas id="chPrest"></canvas></div>
+          <div class="ch-box"><canvas id="chSaldoC"></canvas></div>
+        </div>
+        <div class="ch-box-wide"><canvas id="chJuros"></canvas></div>
+        ${tabelasAba}
+        ${buildInterpComp(tp, ts, tm, P0)}
+      </div>
+    </div>`;
+}
+
+function abaComp(met) {
+  const cor = met==='price'?'var(--price)':met==='sac'?'var(--sac)':'var(--sam)';
+  document.getElementById('tblAba').innerHTML = renderTabela(window._compRows[met], cor);
+  document.querySelectorAll('.tabs button').forEach((b,idx) => {
+    b.className = 'tab';
+    const classes = ['on-p','on-s','on-m'];
+    if (['price','sac','sam'][idx] === met) b.classList.add(classes[idx]);
+  });
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  GRÁFICOS — MODO ÚNICO
+// ══════════════════════════════════════════════════════════════
+function renderChartSingle(rows, met) {
+  const data = rows.slice(1);
+  const labels = data.map(r => r.t);
+  const COR = met==='price'?'#2563eb':met==='sac'?'#16a34a':'#d97706';
+  const BG  = met==='price'?'rgba(37,99,235,.08)':met==='sac'?'rgba(22,163,74,.08)':'rgba(217,119,6,.08)';
+
+  // Saldo Devedor
+  const ctxS = document.getElementById('chSaldo')?.getContext('2d');
+  if (ctxS) charts.push(new Chart(ctxS, {
+    type:'line',
+    data:{
+      labels: [0, ...labels],
+      datasets:[{
+        label:'Saldo Devedor',
+        data: rows.map(r=>r.P),
+        borderColor: COR, backgroundColor: BG,
+        borderWidth:2.5, tension:.3, fill:true, pointRadius:1.5,
+      }]
+    },
+    options: chartOpts('Período','Saldo (R$)', false),
+  }));
+
+  // Composição Juros × Amortização (stacked bar)
+  const ctxC = document.getElementById('chComp')?.getContext('2d');
+  const showN = Math.min(data.length, 36);
+  const dSlice = data.slice(0, showN);
+  if (ctxC) charts.push(new Chart(ctxC, {
+    type:'bar',
+    data:{
+      labels: dSlice.map(r=>r.t),
+      datasets:[
+        {label:'Juros',        data:dSlice.map(r=>r.J), backgroundColor:'rgba(220,38,38,.7)',  stack:'s'},
+        {label:'Amortização',  data:dSlice.map(r=>r.A), backgroundColor:COR.replace(')', ',.6)').replace('rgb','rgba'), stack:'s'},
+      ]
+    },
+    options: {...chartOpts('Período','Valor (R$)', false), scales:{
+      x:{stacked:true, title:{display:true,text:'Período',font:{size:10}}},
+      y:{stacked:true, title:{display:true,text:'Valor (R$)',font:{size:10}}},
+    }},
+  }));
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  GRÁFICOS — MODO COMPARAÇÃO
+// ══════════════════════════════════════════════════════════════
+function renderChartComp(pr, sr, mr) {
+  const lbs = pr.map(r=>r.t);
+
+  // Prestações
+  const ctxP = document.getElementById('chPrest')?.getContext('2d');
+  if (ctxP) charts.push(new Chart(ctxP, {
+    type:'line',
+    data:{labels: lbs.slice(1), datasets:[
+      lineDs('Price', pr.slice(1).map(r=>r.U), '#2563eb'),
+      lineDs('SAC',   sr.slice(1).map(r=>r.U), '#16a34a'),
+      lineDs('SAM',   mr.slice(1).map(r=>r.U), '#d97706'),
+    ]},
+    options: chartOpts('Período','Prestação (R$)', true),
+  }));
+
+  // Saldo Devedor
+  const ctxS = document.getElementById('chSaldoC')?.getContext('2d');
+  if (ctxS) charts.push(new Chart(ctxS, {
+    type:'line',
+    data:{labels: lbs, datasets:[
+      lineDs('Price', pr.map(r=>r.P), '#2563eb'),
+      lineDs('SAC',   sr.map(r=>r.P), '#16a34a'),
+      lineDs('SAM',   mr.map(r=>r.P), '#d97706'),
+    ]},
+    options: chartOpts('Período','Saldo Devedor (R$)', true),
+  }));
+
+  // Total Juros (bar comparativo)
+  const ctxJ = document.getElementById('chJuros')?.getContext('2d');
+  if (ctxJ) {
+    const tp = totais(pr), ts = totais(sr), tm = totais(mr);
+    charts.push(new Chart(ctxJ, {
+      type:'bar',
+      data:{
+        labels:['Total de Juros','Total Pago'],
+        datasets:[
+          {label:'Price', data:[tp.totalJ, tp.totalU], backgroundColor:'rgba(37,99,235,.75)'},
+          {label:'SAC',   data:[ts.totalJ, ts.totalU], backgroundColor:'rgba(22,163,74,.75)'},
+          {label:'SAM',   data:[tm.totalJ, tm.totalU], backgroundColor:'rgba(217,119,6,.75)'},
+        ]
+      },
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top'}},
+        scales:{y:{title:{display:true,text:'Valor (R$)',font:{size:10}}}}}
+    }));
+  }
+}
+
+function lineDs(label, data, color) {
+  return {label, data, borderColor:color, backgroundColor:color+'22',
+    borderWidth:2.5, tension:.3, pointRadius:1.5};
+}
+
+function chartOpts(xLabel, yLabel, showLeg) {
+  return {
+    responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{display:showLeg, position:'top'}},
+    scales:{
+      x:{title:{display:true,text:xLabel,font:{size:10}}},
+      y:{title:{display:true,text:yLabel,font:{size:10}}},
+    },
+  };
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  INTERPRETAÇÃO — MODO ÚNICO
+// ══════════════════════════════════════════════════════════════
+function buildInterpSingle(met, t, P0, i, n) {
+  const cores = {price:'#15803d', sac:'#15803d', sam:'#15803d'};
+  const bgs   = {price:'#f0fdf4', sac:'#f0fdf4', sam:'#f0fdf4'};
+  const bords = {price:'#86efac', sac:'#86efac', sam:'#86efac'};
+  const left  = {price:'var(--price)', sac:'var(--sac)', sam:'var(--sam)'};
+
+  let txt = '';
+  if (met === 'price') {
+    txt = `<h4>💡 Sistema Price — prestações iguais</h4>
+      <ul>
+        <li>Cada parcela <strong>${R(t.u1)}</strong> é composta por juros decrescentes e amortização crescente ao longo do tempo.</li>
+        <li>O saldo devedor cai lentamente no início e mais rápido ao final — o tomador paga proporcionalmente mais juros nas primeiras parcelas.</li>
+        <li>Total de juros pagos: <strong>${R(t.totalJ)}</strong> (${pc(t.totalJ/P0*100)} do capital inicial).</li>
+        <li>É o sistema mais utilizado no Brasil para crédito ao consumidor (CDC, financiamento de veículos, cartão de crédito).</li>
+      </ul>`;
+  } else if (met === 'sac') {
+    txt = `<h4>💡 SAC — amortização constante</h4>
+      <ul>
+        <li>Amortização fixa de <strong>${R(P0/n)}</strong> por período; prestações caem ${R(t.u1-t.uN)} do início ao fim.</li>
+        <li>O saldo devedor diminui linearmente — a dívida cai mais rápido que no Price, gerando menos juros totais (<strong>${R(t.totalJ)}</strong> vs Price).</li>
+        <li>A 1ª prestação <strong>${R(t.u1)}</strong> é maior que a do Price, mas as últimas são bem menores.</li>
+        <li>Utilizado na Caixa Econômica Federal para financiamentos habitacionais (FGTS, Minha Casa Minha Vida).</li>
+      </ul>`;
+  } else {
+    txt = `<h4>💡 SAM — sistema misto</h4>
+      <ul>
+        <li>Cada valor é a média aritmética dos correspondentes do Price e do SAC: A_t=(A_Price + A_SAC)/2, idem para J e U.</li>
+        <li>Prestações levemente decrescentes, entre as constantes do Price e as decrescentes do SAC.</li>
+        <li>Total de juros <strong>${R(t.totalJ)}</strong> — intermediário entre Price e SAC.</li>
+        <li>Pouco utilizado atualmente; foi mais comum em financiamentos habitacionais até a padronização do SAC pela CEF.</li>
+      </ul>`;
+  }
+  return `<div class="interp" style="background:${bgs[met]};border-color:${bords[met]};border-left-color:${left[met]}">
+    <span style="color:${left[met]}">${txt}</span></div>`;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  INTERPRETAÇÃO — MODO COMPARAÇÃO
+// ══════════════════════════════════════════════════════════════
+function buildInterpComp(tp, ts, tm, P0) {
+  const difPvS = tp.totalJ - ts.totalJ;
+  const difPvM = tp.totalJ - tm.totalJ;
+  return `<div class="interp" style="background:#faf5ff;border-color:#c4b5fd;border-left-color:var(--comp)">
+    <h4 style="color:var(--comp)">💡 Análise comparativa</h4>
+    <ul>
+      <li><strong>Prestações:</strong> Price = constantes · SAC = decrescentes em PA · SAM = levemente decrescentes (entre os dois).</li>
+      <li><strong>Saldo devedor:</strong> SAC reduz a dívida mais rápido (amortização constante), enquanto o Price amortiza muito pouco no início.</li>
+      <li><strong>Custo total:</strong> SAC paga <strong>${R(difPvS)} a menos de juros</strong> que o Price (${pc(difPvS/P0*100)} do capital). O SAM fica no meio (−${R(difPvM)}).</li>
+      <li><strong>Quando usar cada um?</strong>
+        <ul style="margin-top:.3rem">
+          <li><em>Price:</em> prefira quando a previsibilidade financeira é prioritária (renda fixa, orçamentos apertados).</li>
+          <li><em>SAC:</em> prefira quando quiser pagar menos juros totais e puder arcar com as primeiras parcelas maiores.</li>
+          <li><em>SAM:</em> alternativa intermediária, hoje pouco adotada pelo mercado.</li>
+        </ul>
+      </li>
+    </ul>
+  </div>`;
+}
+
+
+// ══════════════════════════════════════════════════════════════
+//  EXEMPLO RÁPIDO
+// ══════════════════════════════════════════════════════════════
+function loadEx(P, i, n, met) {
+  document.getElementById('inP').value = P;
+  document.getElementById('inI').value = i;
+  document.getElementById('inN').value = n;
+  document.getElementById('perSel').value = 1; // a.m.
+  document.querySelector(`input[name="met"][value="${met}"]`).checked = true;
+  calcular();
+}
+</script>
+</body>
+</html>
